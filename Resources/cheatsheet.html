@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Przegląd modeli</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+
+    --label: rgba(0, 0, 0, .85);
+    --label-2: rgba(0, 0, 0, .55);
+    --label-3: rgba(0, 0, 0, .32);
+    --separator: rgba(0, 0, 0, .09);
+    --card: rgba(255, 255, 255, .50);
+    --card-border: rgba(0, 0, 0, .06);
+    --fill: rgba(0, 0, 0, .05);
+    --fill-hover: rgba(0, 0, 0, .09);
+    --accent: #007aff;
+    --green: #28a745;
+
+    --openai: #10a37f;
+    --openai-tint: rgba(16, 163, 127, .13);
+    --claude: #d97757;
+    --claude-tint: rgba(217, 119, 87, .15);
+    --google: #4285f4;
+    --google-tint: rgba(66, 133, 244, .14);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --label: rgba(255, 255, 255, .88);
+      --label-2: rgba(255, 255, 255, .55);
+      --label-3: rgba(255, 255, 255, .30);
+      --separator: rgba(255, 255, 255, .09);
+      --card: rgba(255, 255, 255, .045);
+      --card-border: rgba(255, 255, 255, .07);
+      --fill: rgba(255, 255, 255, .08);
+      --fill-hover: rgba(255, 255, 255, .14);
+      --accent: #0a84ff;
+      --green: #32d74b;
+
+      --openai: #3ccf9f;
+      --openai-tint: rgba(60, 207, 159, .16);
+      --claude: #eb9272;
+      --claude-tint: rgba(235, 146, 114, .17);
+      --google: #7baaf7;
+      --google-tint: rgba(123, 170, 247, .17);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  /* Przezroczyste tło – pod spodem jest NSVisualEffectView (efekt szkła). */
+  html, body { margin: 0; background: transparent; }
+  /* Poza aplikacją (np. w przeglądarce) zwykłe tło systemowe. */
+  html:not(.native) body { background: Canvas; }
+
+  body {
+    font: 13px/1.38 var(--font);
+    color: var(--label);
+    -webkit-font-smoothing: antialiased;
+    padding: 14px 16px 16px;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  code { font-family: var(--mono); font-size: 11px; }
+
+  /* ---------- Nagłówek ---------- */
+  header {
+    padding-bottom: 12px; margin-bottom: 12px;
+    border-bottom: .5px solid var(--separator);
+  }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .subtitle { font-size: 11.5px; color: var(--label-2); margin-top: 1px; }
+
+  /* ---------- Siatka poziomów ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 138px repeat(3, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .grid > .row { display: contents; }
+  .colhead {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600;
+    padding: 0 2px 7px;
+  }
+  .colhead .sub { font-weight: 400; color: var(--label-3); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .openai .dot { background: var(--openai); }
+  .claude .dot { background: var(--claude); }
+  .google .dot { background: var(--google); }
+
+  .tier {
+    padding: 9px 4px 9px 2px;
+    border-top: .5px solid var(--separator);
+  }
+  .tier .name { font-weight: 600; font-size: 12.5px; }
+  .tier .tags { margin: 2px 0 5px; display: flex; flex-direction: column; }
+  .tier .tag { font: 10.5px/1.4 var(--mono); color: var(--label-3); }
+  .tier .desc { font-size: 11px; color: var(--label-2); line-height: 1.32; }
+
+  .cell {
+    margin: 5px 0;
+    padding: 8px 9px;
+    background: var(--card);
+    border: .5px solid var(--card-border);
+    border-radius: 9px;
+    display: flex; flex-direction: column; gap: 6px;
+    min-width: 0;
+  }
+  .model { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+  .model .label { font-size: 11px; color: var(--label-2); padding-left: 1px; }
+  .model .label b { font-weight: 500; color: var(--label); }
+  .alt { font-size: 10.5px; color: var(--label-3); display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+
+  /* ---------- Badge z ID modelu (kliknięcie = kopiuj) ---------- */
+  .id {
+    font: 500 11.5px/1.5 var(--mono);
+    color: var(--label);
+    background: var(--fill);
+    border: 0; border-radius: 5px;
+    padding: 1px 7px;
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: background-color .15s, transform .08s, color .15s;
+  }
+  .id:hover { background: var(--fill-hover); }
+  .id:active { transform: scale(.96); }
+  .id:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .id.primary.openai { background: var(--openai-tint); }
+  .id.primary.claude { background: var(--claude-tint); }
+  .id.primary.google { background: var(--google-tint); }
+  .id.primary:hover { filter: brightness(.97) saturate(1.2); }
+  .id.small { font-size: 10.5px; font-weight: 400; padding: 0 5px; color: var(--label-2); }
+  .id.copied { color: var(--green) !important; }
+
+  footer {
+    margin-top: 12px; padding-top: 9px;
+    border-top: .5px solid var(--separator);
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: 11px; color: var(--label-3);
+  }
+  .hint { white-space: nowrap; }
+  kbd {
+    font: 10.5px var(--font); color: var(--label-2);
+    border: .5px solid var(--separator); border-bottom-width: 1px;
+    border-radius: 4px; padding: 0 4px; background: var(--fill);
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 14px;
+    transform: translate(-50%, 8px) scale(.98);
+    opacity: 0; pointer-events: none;
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 13px 6px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    color: var(--label);
+    background: rgba(255, 255, 255, .78);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .08);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    transition: opacity .18s ease, transform .22s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  @media (prefers-color-scheme: dark) {
+    .toast { background: rgba(60, 60, 64, .78); box-shadow: 0 4px 16px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(255, 255, 255, .1); }
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .toast .check {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--green); color: #fff;
+    display: grid; place-items: center; font-size: 10px; font-weight: 700;
+  }
+  .toast code { color: var(--label-2); font-size: 11.5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast, .id { transition: none; }
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--fill-hover); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Przegląd modeli</h1>
+  <div class="subtitle">Odpowiedniki modeli w subskrypcjach OpenAI, Anthropic i Google, pogrupowane według poziomu</div>
+</header>
+
+<main class="grid">
+  <div class="row">
+    <div class="colhead"><span class="sub">Poziom</span></div>
+    <div class="colhead openai"><span class="dot"></span>OpenAI <span class="sub">Codex</span></div>
+    <div class="colhead claude"><span class="dot"></span>Anthropic <span class="sub">Claude</span></div>
+    <div class="colhead google"><span class="dot"></span>Google <span class="sub">Antigravity</span></div>
+  </div>
+
+  <!-- Flagowy -->
+  <div class="row">
+    <div class="tier">
+      <div class="name">Flagowy</div>
+      <div class="tags"><span class="tag">tier-deep</span><span class="tag">tier-opus</span></div>
+      <div class="desc">Architektura, złożone błędy, bezpieczeństwo, migracje i code review</div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary openai">gpt-6.3-astra</button><span class="label"><b>GPT-6.3 Astra</b></span></div>
+      <div class="alt">Wcześniejsze wersje: <button class="id small">gpt-6.2-astra</button><button class="id small">gpt-6-astra</button></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary claude">claude-opus-5-6</button><span class="label"><b>Claude Opus 5.6</b></span></div>
+      <div class="model"><button class="id primary claude">claude-fable-5-2</button><span class="label"><b>Claude Fable 5.2</b> · zadania najbardziej wymagające</span></div>
+      <div class="alt">Poprzednia wersja: <button class="id small">claude-opus-5-5</button></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary google">gemini-4-neon</button><span class="label"><b>Gemini Neon</b> · kontekst 512K</span></div>
+      <div class="model"><button class="id primary google">gemini-4-carbon</button><span class="label"><b>Gemini Carbon</b> · alternatywa</span></div>
+    </div>
+  </div>
+
+  <!-- Standardowy -->
+  <div class="row">
+    <div class="tier">
+      <div class="name">Standardowy</div>
+      <div class="tags"><span class="tag">tier-standard</span><span class="tag">tier-sonnet</span></div>
+      <div class="desc">Bieżąca praca programistyczna: implementacja, testy i refaktoryzacja</div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary openai">gpt-6.2-sol</button><span class="label"><b>GPT-6.2 Sol</b></span></div>
+      <div class="model"><button class="id primary openai">gpt-6.1-terra</button><span class="label"><b>GPT-6.1 Terra</b> · interfejsy i zadania wizualne</span></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary claude">claude-sonnet-5-6</button><span class="label"><b>Claude Sonnet 5.6</b></span></div>
+      <div class="alt">Poprzednia wersja: <button class="id small">claude-sonnet-5-5</button></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary google">gemini-helium</button><span class="label"><b>Gemini Helium</b> · kontekst 512K, szybkie wykonanie</span></div>
+      <div class="alt">Alternatywnie: <button class="id small">gemini-4-neon</button> (low / medium)</div>
+    </div>
+  </div>
+
+  <!-- Lekki -->
+  <div class="row">
+    <div class="tier">
+      <div class="name">Lekki</div>
+      <div class="tags"><span class="tag">tier-light</span><span class="tag">tier-haiku</span></div>
+      <div class="desc">Wyszukiwanie, ekstrakcja danych, formatowanie i drobne zmiany</div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary openai">gpt-6-luna</button><span class="label"><b>GPT-6 Luna</b></span></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary claude">claude-haiku-5-5</button><span class="label"><b>Claude Haiku 5.5</b></span></div>
+    </div>
+    <div class="cell">
+      <div class="model"><button class="id primary google">gemini-4-hydrogen</button><span class="label"><b>Gemini Hydrogen</b></span></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Źródło: <code>~/agent-config/MODELS.md</code></span>
+  <span class="hint">Kliknij identyfikator, aby go skopiować · <kbd>⌘R</kbd> odśwież · <kbd>esc</kbd> zamknij</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="check">✓</span><span>Skopiowano</span><code id="toast-id"></code></div>
+
+<script>
+(() => {
+  // Kopiowanie: natywny most (WKScriptMessageHandler → NSPasteboard), fallback dla przeglądarki.
+  function copy(text) {
+    const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.copy;
+    if (native) { native.postMessage(text); return Promise.resolve(); }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    return Promise.resolve();
+  }
+
+  const toast = document.getElementById('toast');
+  const toastId = document.getElementById('toast-id');
+  let timer;
+  function showToast(text) {
+    toastId.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove('show'), 1400);
+  }
+
+  document.addEventListener('click', e => {
+    const badge = e.target.closest('.id');
+    if (!badge) return;
+    const id = badge.dataset.id || badge.textContent.trim();
+    copy(id).then(() => {
+      showToast(id);
+      badge.classList.add('copied');
+      setTimeout(() => badge.classList.remove('copied'), 900);
+    }).catch(() => showToast('błąd kopiowania'));
+  });
+
+  // Bez domyślnego menu kontekstowego WebKit (Reload / Inspect) w popoverze.
+  if (document.documentElement.classList.contains('native')) {
+    document.addEventListener('contextmenu', e => e.preventDefault());
+  }
+})();
+</script>
+</body>
+</html>
