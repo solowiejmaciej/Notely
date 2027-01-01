@@ -1,6 +1,6 @@
 import AppKit
 
-// Punkt wejścia: aplikacja typu "agent" (LSUIElement) – tylko ikona na pasku menu.
+// Entry point: an agent app (LSUIElement) — menu bar icon only, no Dock icon.
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

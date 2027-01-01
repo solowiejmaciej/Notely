@@ -1,36 +1,49 @@
 # Notely
 
-Lekka, natywna aplikacja menu-bar dla macOS (Swift + AppKit + WebKit, bez zależności).
-Kliknięcie ikony ✦ na pasku menu pokazuje skonfigurowany plik HTML w przezroczystym popoverze.
+A lightweight, native macOS menu bar app (Swift + AppKit + WebKit, no dependencies).
+Clicking the ✦ icon in the menu bar shows a configurable HTML file in a translucent popover.
 
-## Build i instalacja
+## Build & install
 
 ```bash
-./build.sh               # build + podpis ad-hoc + instalacja do /Applications/Notely.app + uruchomienie
-./build.sh --no-install  # tylko ./build/Notely.app
+./build.sh               # build + generate icon + ad-hoc sign + install to /Applications/Notely.app + launch
+./build.sh --no-install  # build only, into ./build/Notely.app
 ./build.sh --universal   # arm64 + x86_64
 ```
 
-## Obsługa
+Requirements: macOS 13+, Xcode Command Line Tools (`swiftc`, `iconutil`, `codesign`).
 
-- **Lewy klik** – otwiera/zamyka popover (Esc, ⌘W lub kliknięcie poza oknem zamyka).
-- **Prawy klik / ⌃-klik** – menu: Odśwież HTML (⌘R), Otwórz plik HTML w edytorze, Pokaż w Finderze,
-  Wybierz plik HTML…, Uruchamiaj przy starcie, Zakończ (⌘Q).
-- Kliknięcie w badge z ID modelu kopiuje ID do schowka.
+## Usage
 
-## Plik HTML
+- **Left click** – toggles the popover (Esc, ⌘W or clicking outside closes it).
+- **Right click / ⌃-click** – menu: Reload HTML (⌘R), Open HTML File in Editor, Show File in Finder,
+  Choose HTML File…, Launch at Login, Quit Notely (⌘Q).
+- Clicking a model ID badge copies the ID to the clipboard.
 
-Domyślnie: `~/Developer/Notely/Resources/cheatsheet.html` (edycja jest widoczna po ponownym otwarciu popovera).
-Jeśli plik nie istnieje, tworzony jest z kopii w `Notely.app/Contents/Resources/`.
+## HTML file
 
-Zmiana ścieżki:
+Default: `~/Developer/Notely/Resources/cheatsheet.html` (edits show up the next time the popover opens, or after ⌘R).
+If the file does not exist, it is created from the copy bundled in `Notely.app/Contents/Resources/`.
+
+Changing the path:
 
 ```bash
-defaults write pl.solow.Notely htmlPath "~/inny/plik.html"
-defaults write pl.solow.Notely editorBundleID com.microsoft.VSCode   # opcjonalnie: edytor
+defaults write pl.solow.Notely htmlPath "~/path/to/file.html"
+defaults write pl.solow.Notely editorBundleID com.microsoft.VSCode   # optional: preferred editor
 ```
 
-lub przez menu **Wybierz plik HTML…**, albo zmienną środowiskową `NOTELY_HTML`.
+or use the **Choose HTML File…** menu item, or the `NOTELY_HTML` environment variable.
 
-W HTML dostępny jest natywny most do schowka:
-`window.webkit.messageHandlers.copy.postMessage("tekst")`, a `<html>` ma klasę `native`.
+Inside the page a native clipboard bridge is available:
+`window.webkit.messageHandlers.copy.postMessage("text")`, and `<html>` gets the `native` class.
+
+## Project layout
+
+```
+Sources/            Swift sources (main.swift, AppDelegate.swift, Config.swift)
+Resources/          cheatsheet.html (default page) and AppIcon.png (1024×1024 masked icon)
+artwork/            full-bleed icon artwork (input for scripts/mask-icon.swift)
+scripts/            mask-icon.swift – turns artwork into the masked AppIcon.png
+Info.plist          bundle metadata (LSUIElement = true → no Dock icon)
+build.sh            build, icon generation, signing and installation
+```

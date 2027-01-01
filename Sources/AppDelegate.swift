@@ -3,8 +3,8 @@ import ServiceManagement
 import UniformTypeIdentifiers
 import WebKit
 
-/// Odbiera `window.webkit.messageHandlers.copy.postMessage(text)` z HTML
-/// i zapisuje tekst do schowka systemowego (navigator.clipboard bywa blokowany dla file://).
+/// Receives `window.webkit.messageHandlers.copy.postMessage(text)` from the HTML page
+/// and writes the text to the system pasteboard (navigator.clipboard is often blocked for file:// pages).
 final class CopyMessageHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
             .withSymbolConfiguration(config)
         image?.isTemplate = true
         button.image = image
-        button.toolTip = "Notely — ściągawka modeli"
+        button.toolTip = "Notely — model cheat sheet"
         button.target = self
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     private func installMonitors() {
         removeMonitors()
-        // Esc zamyka, ⌘R odświeża, ⌘Q kończy – także gdy fokus ma WKWebView.
+        // Esc closes, ⌘R reloads, ⌘Q quits — also while WKWebView has focus.
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let keyCode = event.keyCode
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -153,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
             }
             return handled ? nil : event
         }
-        // Kliknięcie poza oknem (w innej aplikacji / na pulpicie) zamyka popover.
+        // Clicking outside (in another app / on the desktop) closes the popover.
         globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.popover.isShown else { return }
@@ -200,11 +200,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
     private static func errorPage(_ path: String) -> String {
         """
         <html><body style="font:13px -apple-system;color:gray;display:grid;place-items:center;height:90vh;background:transparent">
-        <div style="text-align:center"><b>Nie znaleziono pliku HTML</b><br><code>\(path)</code></div></body></html>
+        <div style="text-align:center"><b>HTML file not found</b><br><code>\(path)</code></div></body></html>
         """
     }
 
-    // Linki http(s) otwieraj w domyślnej przeglądarce, nie w popoverze.
+    // Open http(s) links in the default browser instead of the popover.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         if navigationAction.navigationType == .linkActivated,
            let url = navigationAction.request.url,
@@ -220,15 +220,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     private func buildContextMenu() {
         let menu = NSMenu()
-        menu.addItem(menuItem("Odśwież HTML", #selector(reloadHTML), key: "r", symbol: "arrow.clockwise"))
-        menu.addItem(menuItem("Otwórz plik HTML w edytorze", #selector(openInEditor), key: "e", symbol: "square.and.pencil"))
-        menu.addItem(menuItem("Pokaż plik w Finderze", #selector(revealInFinder), symbol: "folder"))
-        menu.addItem(menuItem("Wybierz plik HTML…", #selector(chooseHTMLFile), symbol: "doc.badge.gearshape"))
+        menu.addItem(menuItem("Reload HTML", #selector(reloadHTML), key: "r", symbol: "arrow.clockwise"))
+        menu.addItem(menuItem("Open HTML File in Editor", #selector(openInEditor), key: "e", symbol: "square.and.pencil"))
+        menu.addItem(menuItem("Show File in Finder", #selector(revealInFinder), symbol: "folder"))
+        menu.addItem(menuItem("Choose HTML File…", #selector(chooseHTMLFile), symbol: "doc.badge.gearshape"))
         menu.addItem(.separator())
-        launchAtLoginItem = menuItem("Uruchamiaj przy starcie", #selector(toggleLaunchAtLogin))
+        launchAtLoginItem = menuItem("Launch at Login", #selector(toggleLaunchAtLogin))
         menu.addItem(launchAtLoginItem)
         menu.addItem(.separator())
-        menu.addItem(menuItem("Zakończ", #selector(quit), key: "q"))
+        menu.addItem(menuItem("Quit Notely", #selector(quit), key: "q"))
         contextMenu = menu
     }
 
@@ -243,7 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         if popover.isShown { popover.performClose(nil) }
         updateLaunchAtLoginItem()
         statusItem.menu = contextMenu
-        statusItem.button?.performClick(nil) // blokuje do zamknięcia menu
+        statusItem.button?.performClick(nil) // blocks until the menu closes
         statusItem.menu = nil
     }
 
@@ -268,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     @objc private func chooseHTMLFile() {
         let panel = NSOpenPanel()
-        panel.title = "Wybierz plik HTML dla Notely"
+        panel.title = "Choose an HTML File for Notely"
         panel.allowedContentTypes = [.html]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -302,13 +302,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         } catch {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Nie udało się zmienić ustawienia"
+            alert.messageText = "Could not change the login item setting"
             alert.informativeText = """
             \(error.localizedDescription)
 
-            Dodaj Notely ręcznie: Ustawienia systemowe → Ogólne → Rzeczy otwierane podczas logowania → „+” → /Applications/Notely.app
+            Add Notely manually: System Settings → General → Login Items → "+" → /Applications/Notely.app
             """
-            alert.addButton(withTitle: "Otwórz Ustawienia")
+            alert.addButton(withTitle: "Open System Settings")
             alert.addButton(withTitle: "OK")
             if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
         }
@@ -319,21 +319,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         NSApp.terminate(nil)
     }
 
-    // MARK: - Main menu (niewidoczne, ale daje skróty ⌘C / ⌘A / ⌘Q w WKWebView)
+    // MARK: - Main menu (invisible, but provides ⌘C / ⌘A / ⌘Q shortcuts inside WKWebView)
 
     private func buildMainMenu() {
         let mainMenu = NSMenu()
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Zakończ Notely", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Notely", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
         let editItem = NSMenuItem()
-        let editMenu = NSMenu(title: "Edycja")
-        editMenu.addItem(withTitle: "Kopiuj", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Zaznacz wszystko", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
 

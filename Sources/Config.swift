@@ -1,13 +1,13 @@
 import Foundation
 
-/// Konfiguracja ścieżki do pliku HTML i edytora.
+/// HTML file and editor configuration.
 ///
-/// Kolejność wyboru pliku HTML:
-///   1. zmienna środowiskowa `NOTELY_HTML`
-///   2. `defaults write pl.solow.Notely htmlPath "~/ścieżka/plik.html"` (lub menu „Wybierz plik HTML…”)
-///   3. domyślnie `~/Developer/Notely/Resources/cheatsheet.html`
-/// Jeśli plik nie istnieje, tworzony jest z kopii w `Contents/Resources/`,
-/// a gdy to się nie uda – ładowana jest bezpośrednio wersja z bundla.
+/// HTML file resolution order:
+///   1. `NOTELY_HTML` environment variable
+///   2. `defaults write pl.solow.Notely htmlPath "~/path/to/file.html"` (or the "Choose HTML File…" menu item)
+///   3. default: `~/Developer/Notely/Resources/cheatsheet.html`
+/// If the file does not exist, it is created from the copy in `Contents/Resources/`;
+/// if that fails, the bundled copy is loaded directly.
 enum Config {
     static let defaults = UserDefaults.standard
     static let htmlPathKey = "htmlPath"
@@ -34,7 +34,7 @@ enum Config {
         Bundle.main.url(forResource: "cheatsheet", withExtension: "html")
     }
 
-    /// Tworzy startowy plik HTML, jeśli skonfigurowany plik nie istnieje.
+    /// Creates the starter HTML file if the configured file does not exist.
     static func ensureHTMLFile() {
         let fm = FileManager.default
         let target = htmlURL
@@ -43,11 +43,11 @@ enum Config {
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.copyItem(at: bundled, to: target)
         } catch {
-            NSLog("Notely: nie udało się utworzyć \(target.path): \(error)")
+            NSLog("Notely: failed to create \(target.path): \(error)")
         }
     }
 
-    /// Plik, który faktycznie zostanie załadowany (konfiguracja lub fallback z bundla).
+    /// The file that will actually be loaded (configured file or bundled fallback).
     static var effectiveHTMLURL: URL? {
         FileManager.default.fileExists(atPath: htmlURL.path) ? htmlURL : bundledHTMLURL
     }
@@ -56,7 +56,7 @@ enum Config {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
-    /// Edytory sprawdzane po kolei (pierwszy zainstalowany wygrywa).
+    /// Editors checked in order (the first installed one wins).
     static var editorCandidates: [String] {
         [defaults.string(forKey: editorKey),
          "com.microsoft.VSCode",

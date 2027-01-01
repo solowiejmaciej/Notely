@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Przegląd modeli</title>
+<title>Model Overview</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -54,9 +54,9 @@
 
   * { box-sizing: border-box; }
 
-  /* Przezroczyste tło – pod spodem jest NSVisualEffectView (efekt szkła). */
+  /* Transparent background – an NSVisualEffectView (glass effect) sits underneath. */
   html, body { margin: 0; background: transparent; }
-  /* Poza aplikacją (np. w przeglądarce) zwykłe tło systemowe. */
+  /* Outside the app (e.g. in a browser) use the regular system background. */
   html:not(.native) body { background: Canvas; }
 
   body {
@@ -71,7 +71,7 @@
 
   code { font-family: var(--mono); font-size: 11px; }
 
-  /* ---------- Nagłówek ---------- */
+  /* ---------- Header ---------- */
   header {
     padding-bottom: 12px; margin-bottom: 12px;
     border-bottom: .5px solid var(--separator);
@@ -79,7 +79,7 @@
   h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
   .subtitle { font-size: 11.5px; color: var(--label-2); margin-top: 1px; }
 
-  /* ---------- Siatka poziomów ---------- */
+  /* ---------- Tier grid ---------- */
   .grid {
     display: grid;
     grid-template-columns: 138px repeat(3, minmax(0, 1fr));
@@ -120,7 +120,7 @@
   .model .label b { font-weight: 500; color: var(--label); }
   .alt { font-size: 10.5px; color: var(--label-3); display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
 
-  /* ---------- Badge z ID modelu (kliknięcie = kopiuj) ---------- */
+  /* ---------- Model ID badge (click = copy) ---------- */
   .id {
     font: 500 11.5px/1.5 var(--mono);
     color: var(--label);
@@ -142,18 +142,6 @@
   .id.small { font-size: 10.5px; font-weight: 400; padding: 0 5px; color: var(--label-2); }
   .id.copied { color: var(--green) !important; }
 
-  footer {
-    margin-top: 12px; padding-top: 9px;
-    border-top: .5px solid var(--separator);
-    display: flex; justify-content: space-between; gap: 10px;
-    font-size: 11px; color: var(--label-3);
-  }
-  .hint { white-space: nowrap; }
-  kbd {
-    font: 10.5px var(--font); color: var(--label-2);
-    border: .5px solid var(--separator); border-bottom-width: 1px;
-    border-radius: 4px; padding: 0 4px; background: var(--fill);
-  }
 
   /* ---------- Toast ---------- */
   .toast {
@@ -192,67 +180,67 @@
 <body>
 
 <header>
-  <h1>Przegląd modeli</h1>
-  <div class="subtitle">Odpowiedniki modeli w subskrypcjach OpenAI, Anthropic i Google, pogrupowane według poziomu</div>
+  <h1>Model Overview</h1>
+  <div class="subtitle">Equivalent models across OpenAI, Anthropic and Google subscriptions, grouped by tier</div>
 </header>
 
 <main class="grid">
   <div class="row">
-    <div class="colhead"><span class="sub">Poziom</span></div>
+    <div class="colhead"><span class="sub">Tier</span></div>
     <div class="colhead openai"><span class="dot"></span>OpenAI <span class="sub">Codex</span></div>
     <div class="colhead claude"><span class="dot"></span>Anthropic <span class="sub">Claude</span></div>
     <div class="colhead google"><span class="dot"></span>Google <span class="sub">Antigravity</span></div>
   </div>
 
-  <!-- Flagowy -->
+  <!-- Flagship -->
   <div class="row">
     <div class="tier">
-      <div class="name">Flagowy</div>
+      <div class="name">Flagship</div>
       <div class="tags"><span class="tag">tier-deep</span><span class="tag">tier-opus</span></div>
-      <div class="desc">Architektura, złożone błędy, bezpieczeństwo, migracje i code review</div>
+      <div class="desc">Architecture, complex bugs, security, migrations and code review</div>
     </div>
     <div class="cell">
       <div class="model"><button class="id primary openai">gpt-6.3-astra</button><span class="label"><b>GPT-6.3 Astra</b></span></div>
-      <div class="alt">Wcześniejsze wersje: <button class="id small">gpt-6.2-astra</button><button class="id small">gpt-6-astra</button></div>
+      <div class="alt">Earlier versions: <button class="id small">gpt-6.2-astra</button><button class="id small">gpt-6-astra</button></div>
     </div>
     <div class="cell">
       <div class="model"><button class="id primary claude">claude-opus-5-6</button><span class="label"><b>Claude Opus 5.6</b></span></div>
-      <div class="model"><button class="id primary claude">claude-fable-5-2</button><span class="label"><b>Claude Fable 5.2</b> · zadania najbardziej wymagające</span></div>
-      <div class="alt">Poprzednia wersja: <button class="id small">claude-opus-5-5</button></div>
+      <div class="model"><button class="id primary claude">claude-fable-5-2</button><span class="label"><b>Claude Fable 5.2</b> · most demanding tasks</span></div>
+      <div class="alt">Previous version: <button class="id small">claude-opus-5-5</button></div>
     </div>
     <div class="cell">
-      <div class="model"><button class="id primary google">gemini-4-neon</button><span class="label"><b>Gemini Neon</b> · kontekst 512K</span></div>
-      <div class="model"><button class="id primary google">gemini-4-carbon</button><span class="label"><b>Gemini Carbon</b> · alternatywa</span></div>
+      <div class="model"><button class="id primary google">gemini-4-neon</button><span class="label"><b>Gemini Neon</b> · 512K context</span></div>
+      <div class="model"><button class="id primary google">gemini-4-carbon</button><span class="label"><b>Gemini Carbon</b> · alternative</span></div>
     </div>
   </div>
 
-  <!-- Standardowy -->
+  <!-- Standard -->
   <div class="row">
     <div class="tier">
-      <div class="name">Standardowy</div>
+      <div class="name">Standard</div>
       <div class="tags"><span class="tag">tier-standard</span><span class="tag">tier-sonnet</span></div>
-      <div class="desc">Bieżąca praca programistyczna: implementacja, testy i refaktoryzacja</div>
+      <div class="desc">Everyday engineering: implementation, testing and refactoring</div>
     </div>
     <div class="cell">
       <div class="model"><button class="id primary openai">gpt-6.2-sol</button><span class="label"><b>GPT-6.2 Sol</b></span></div>
-      <div class="model"><button class="id primary openai">gpt-6.1-terra</button><span class="label"><b>GPT-6.1 Terra</b> · interfejsy i zadania wizualne</span></div>
+      <div class="model"><button class="id primary openai">gpt-6.1-terra</button><span class="label"><b>GPT-6.1 Terra</b> · UI and visual tasks</span></div>
     </div>
     <div class="cell">
       <div class="model"><button class="id primary claude">claude-sonnet-5-6</button><span class="label"><b>Claude Sonnet 5.6</b></span></div>
-      <div class="alt">Poprzednia wersja: <button class="id small">claude-sonnet-5-5</button></div>
+      <div class="alt">Previous version: <button class="id small">claude-sonnet-5-5</button></div>
     </div>
     <div class="cell">
-      <div class="model"><button class="id primary google">gemini-helium</button><span class="label"><b>Gemini Helium</b> · kontekst 512K, szybkie wykonanie</span></div>
-      <div class="alt">Alternatywnie: <button class="id small">gemini-4-neon</button> (low / medium)</div>
+      <div class="model"><button class="id primary google">gemini-helium</button><span class="label"><b>Gemini Helium</b> · 512K context, fast execution</span></div>
+      <div class="alt">Alternatively: <button class="id small">gemini-4-neon</button> (low / medium)</div>
     </div>
   </div>
 
-  <!-- Lekki -->
+  <!-- Light -->
   <div class="row">
     <div class="tier">
-      <div class="name">Lekki</div>
+      <div class="name">Light</div>
       <div class="tags"><span class="tag">tier-light</span><span class="tag">tier-haiku</span></div>
-      <div class="desc">Wyszukiwanie, ekstrakcja danych, formatowanie i drobne zmiany</div>
+      <div class="desc">Search, data extraction, formatting and minor edits</div>
     </div>
     <div class="cell">
       <div class="model"><button class="id primary openai">gpt-6-luna</button><span class="label"><b>GPT-6 Luna</b></span></div>
@@ -266,16 +254,12 @@
   </div>
 </main>
 
-<footer>
-  <span>Źródło: <code>~/agent-config/MODELS.md</code></span>
-  <span class="hint">Kliknij identyfikator, aby go skopiować · <kbd>⌘R</kbd> odśwież · <kbd>esc</kbd> zamknij</span>
-</footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite"><span class="check">✓</span><span>Skopiowano</span><code id="toast-id"></code></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="check">✓</span><span>Copied</span><code id="toast-id"></code></div>
 
 <script>
 (() => {
-  // Kopiowanie: natywny most (WKScriptMessageHandler → NSPasteboard), fallback dla przeglądarki.
+  // Copy: native bridge (WKScriptMessageHandler → NSPasteboard), with a browser fallback.
   function copy(text) {
     const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.copy;
     if (native) { native.postMessage(text); return Promise.resolve(); }
@@ -303,10 +287,10 @@
       showToast(id);
       badge.classList.add('copied');
       setTimeout(() => badge.classList.remove('copied'), 900);
-    }).catch(() => showToast('błąd kopiowania'));
+    }).catch(() => showToast('copy failed'));
   });
 
-  // Bez domyślnego menu kontekstowego WebKit (Reload / Inspect) w popoverze.
+  // No default WebKit context menu (Reload / Inspect) inside the popover.
   if (document.documentElement.classList.contains('native')) {
     document.addEventListener('contextmenu', e => e.preventDefault());
   }
