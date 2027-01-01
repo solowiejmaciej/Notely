@@ -19,15 +19,15 @@ final class CopyMessageHandler: NSObject, WKScriptMessageHandler {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKNavigationDelegate {
     static let popoverSize = NSSize(width: 740, height: 540)
 
-    private var statusItem: NSStatusItem!
-    private let popover = NSPopover()
-    private var webView: WKWebView!
-    private var contextMenu: NSMenu!
-    private var launchAtLoginItem: NSMenuItem!
-    private var localKeyMonitor: Any?
-    private var globalClickMonitor: Any?
-    private var loadedURL: URL?
-    private var loadedModificationDate: Date?
+    var statusItem: NSStatusItem!
+    let popover = NSPopover()
+    var webView: WKWebView!
+    var contextMenu: NSMenu!
+    var launchAtLoginItem: NSMenuItem!
+    var localKeyMonitor: Any?
+    var globalClickMonitor: Any?
+    var loadedURL: URL?
+    var loadedModificationDate: Date?
 
     // MARK: - Lifecycle
 
@@ -38,11 +38,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         buildPopover()
         buildContextMenu()
         loadHTML()
+        #if NOTELY_SELFTEST
+        if CommandLine.arguments.contains("--self-test") { SelfTest(app: self).start() }
+        #endif
     }
 
     // MARK: - Status item
 
-    private func buildStatusItem() {
+    func buildStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
         let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
@@ -56,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
 
-    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+    @objc func statusItemClicked(_ sender: NSStatusBarButton) {
         guard let event = NSApp.currentEvent else { return togglePopover() }
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             showContextMenu()
@@ -67,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     // MARK: - Popover
 
-    private func buildPopover() {
+    func buildPopover() {
         let frame = NSRect(origin: .zero, size: Self.popoverSize)
 
         let effectView = NSVisualEffectView(frame: frame)
@@ -103,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         popover.delegate = self
     }
 
-    private func togglePopover() {
+    func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
             return
@@ -118,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         popover.contentViewController?.view.window?.makeFirstResponder(webView)
+        statusItem.button?.highlight(true)
+        installMonitors()
     }
 
     func popoverDidShow(_ notification: Notification) {
@@ -130,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         removeMonitors()
     }
 
-    private func installMonitors() {
+    func installMonitors() {
         removeMonitors()
         // Esc closes, ⌘R reloads, ⌘Q quits — also while WKWebView has focus.
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -162,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         }
     }
 
-    private func removeMonitors() {
+    func removeMonitors() {
         if let monitor = localKeyMonitor { NSEvent.removeMonitor(monitor) }
         if let monitor = globalClickMonitor { NSEvent.removeMonitor(monitor) }
         localKeyMonitor = nil
@@ -171,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     // MARK: - HTML
 
-    private func loadHTML() {
+    func loadHTML() {
         guard let url = Config.effectiveHTMLURL else {
             webView.loadHTMLString(Self.errorPage(Config.htmlURL.path), baseURL: nil)
             return
@@ -185,19 +190,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         }
     }
 
-    private func reloadIfChanged() {
+    func reloadIfChanged() {
         let current = Config.effectiveHTMLURL
         if current != loadedURL || (current.flatMap(Config.modificationDate(of:)) != loadedModificationDate) {
             loadHTML()
         }
     }
 
-    @objc private func reloadHTML() {
+    @objc func reloadHTML() {
         Config.ensureHTMLFile()
         loadHTML()
     }
 
-    private static func errorPage(_ path: String) -> String {
+    static func errorPage(_ path: String) -> String {
         """
         <html><body style="font:13px -apple-system;color:gray;display:grid;place-items:center;height:90vh;background:transparent">
         <div style="text-align:center"><b>HTML file not found</b><br><code>\(path)</code></div></body></html>
@@ -205,6 +210,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
     }
 
     // Open http(s) links in the default browser instead of the popover.
+    /// Number of completed page loads (used by the self-test).
+    var navigationFinishCount = 0
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        navigationFinishCount += 1
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         if navigationAction.navigationType == .linkActivated,
            let url = navigationAction.request.url,
@@ -218,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     // MARK: - Context menu
 
-    private func buildContextMenu() {
+    func buildContextMenu() {
         let menu = NSMenu()
         menu.addItem(menuItem("Reload HTML", #selector(reloadHTML), key: "r", symbol: "arrow.clockwise"))
         menu.addItem(menuItem("Open HTML File in Editor", #selector(openInEditor), key: "e", symbol: "square.and.pencil"))
@@ -232,14 +244,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         contextMenu = menu
     }
 
-    private func menuItem(_ title: String, _ action: Selector, key: String = "", symbol: String? = nil) -> NSMenuItem {
+    func menuItem(_ title: String, _ action: Selector, key: String = "", symbol: String? = nil) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         return item
     }
 
-    private func showContextMenu() {
+    func showContextMenu() {
         if popover.isShown { popover.performClose(nil) }
         updateLaunchAtLoginItem()
         statusItem.menu = contextMenu
@@ -247,7 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         statusItem.menu = nil
     }
 
-    @objc private func openInEditor() {
+    @objc func openInEditor() {
         Config.ensureHTMLFile()
         let url = Config.htmlURL
         guard FileManager.default.fileExists(atPath: url.path) else { NSSound.beep(); return }
@@ -261,12 +273,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         workspace.open(url)
     }
 
-    @objc private func revealInFinder() {
+    @objc func revealInFinder() {
         guard let url = Config.effectiveHTMLURL else { NSSound.beep(); return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    @objc private func chooseHTMLFile() {
+    @objc func chooseHTMLFile() {
         let panel = NSOpenPanel()
         panel.title = "Choose an HTML File for Notely"
         panel.allowedContentTypes = [.html]
@@ -282,7 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
 
     // MARK: - Launch at login (SMAppService, macOS 13+)
 
-    private func updateLaunchAtLoginItem() {
+    func updateLaunchAtLoginItem() {
         switch SMAppService.mainApp.status {
         case .enabled: launchAtLoginItem.state = .on
         case .requiresApproval: launchAtLoginItem.state = .mixed
@@ -290,7 +302,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         }
     }
 
-    @objc private func toggleLaunchAtLogin() {
+    @objc func toggleLaunchAtLogin() {
         let service = SMAppService.mainApp
         do {
             if service.status == .enabled {
@@ -315,13 +327,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKN
         updateLaunchAtLoginItem()
     }
 
-    @objc private func quit() {
+    @objc func quit() {
         NSApp.terminate(nil)
     }
 
     // MARK: - Main menu (invisible, but provides ⌘C / ⌘A / ⌘Q shortcuts inside WKWebView)
 
-    private func buildMainMenu() {
+    func buildMainMenu() {
         let mainMenu = NSMenu()
 
         let appItem = NSMenuItem()

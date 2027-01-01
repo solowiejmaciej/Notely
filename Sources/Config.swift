@@ -5,7 +5,8 @@ import Foundation
 /// HTML file resolution order:
 ///   1. `NOTELY_HTML` environment variable
 ///   2. `defaults write pl.solow.Notely htmlPath "~/path/to/file.html"` (or the "Choose HTML File…" menu item)
-///   3. default: `~/Developer/Notely/Resources/cheatsheet.html`
+///   3. `~/Developer/Notely/Resources/cheatsheet.html` if it exists (development checkout)
+///   4. otherwise `~/Library/Application Support/Notely/cheatsheet.html`
 /// If the file does not exist, it is created from the copy in `Contents/Resources/`;
 /// if that fails, the bundled copy is loaded directly.
 enum Config {
@@ -13,9 +14,19 @@ enum Config {
     static let htmlPathKey = "htmlPath"
     static let editorKey = "editorBundleID"
 
-    static var defaultHTMLURL: URL {
+    static var developerHTMLURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Developer/Notely/Resources/cheatsheet.html")
+    }
+
+    static var applicationSupportHTMLURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+        return base.appendingPathComponent("Notely/cheatsheet.html")
+    }
+
+    static var defaultHTMLURL: URL {
+        FileManager.default.fileExists(atPath: developerHTMLURL.path) ? developerHTMLURL : applicationSupportHTMLURL
     }
 
     static var htmlURL: URL {
